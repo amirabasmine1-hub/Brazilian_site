@@ -4,45 +4,47 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0a0418">
+  <meta name="description" content="EB Manager 2.0 — plataforma de gestão militar com acesso Roblox e modo de pré-visualização.">
   <title>EB Manager 2.0 — Ultimate Edition</title>
-  <meta name="description" content="Plataforma premium de gestão militar EB Manager 2.0.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 4 56 13v18c0 15-10 25-24 29C18 56 8 46 8 31V13z' fill='%23f5c542'/%3E%3Ctext x='32' y='40' font-size='22' font-weight='800' text-anchor='middle' fill='%230a0418' font-family='sans-serif'%3EEB%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
+  <style>
+    /* Recuperação independente: não depende dos arquivos JavaScript do painel. */
+    #boot-recovery{position:fixed;inset:0;z-index:99999;display:none;place-items:center;padding:24px;background:#0a0418;color:#fff;font-family:Manrope,Arial,sans-serif;text-align:center}
+    #boot-recovery.show{display:grid}
+    #boot-recovery .recovery-card{width:min(100%,480px);padding:30px;border:1px solid rgba(245,197,66,.35);border-radius:20px;background:#160d2b;box-shadow:0 20px 70px #0008}
+    #boot-recovery h2{margin:0 0 12px;color:#f5c542}
+    #boot-recovery p{line-height:1.7;color:#d8d1e8}
+    #boot-recovery button{margin-top:12px;padding:13px 20px;border:0;border-radius:10px;background:#f5c542;color:#160d2b;font-weight:800;font-size:15px;cursor:pointer}
+    #boot-recovery small{display:block;margin-top:14px;color:#aaa0bd}
+  </style>
 </head>
 <body>
-  <!-- Gradiente reutilizável do dourado -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <defs>
-      <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="#fff0b3"/><stop offset=".45" stop-color="#f5c542"/><stop offset="1" stop-color="#b8860b"/>
-      </linearGradient>
-      <linearGradient id="barfill" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#7c3aed"/>
-      </linearGradient>
+      <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0b3"/><stop offset=".45" stop-color="#f5c542"/><stop offset="1" stop-color="#b8860b"/></linearGradient>
+      <linearGradient id="barfill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#7c3aed"/></linearGradient>
     </defs>
   </svg>
 
   <canvas id="particles" aria-hidden="true"></canvas>
   <div class="bg-aurora" aria-hidden="true"></div>
 
-  <!-- 1. Tela de carregamento (3 s) -->
   <div id="loader" class="loader" role="status" aria-live="polite">
     <div class="loader-inner">
       <div class="loader-logo" id="loader-logo"></div>
       <h1 class="loader-title">EB Manager <span>2.0</span></h1>
       <p class="loader-sub">Ultimate Edition</p>
       <div class="loader-bar" aria-hidden="true"><i></i></div>
-      <p class="loader-hint">Preparando o painel…</p>
+      <p class="loader-hint">Preparando o painel de comando…</p>
     </div>
   </div>
 
-  <!-- 2. Portal de login Roblox -->
   <main id="gateway" class="gateway hidden" aria-label="Acesso ao sistema"></main>
 
-  <!-- 3. Aplicação -->
   <div id="app" class="app hidden">
     <div class="scrim" id="scrim"></div>
     <aside class="sidebar" id="sidebar" aria-label="Navegação principal"></aside>
@@ -58,8 +60,45 @@
   <div id="toasts" class="toasts" aria-live="polite"></div>
   <div id="tooltip" class="tooltip" role="tooltip"></div>
 
-  <noscript><p style="padding:2rem;color:#fff">Ative o JavaScript para usar o EB Manager.</p></noscript>
+  <section id="boot-recovery" role="alert" aria-live="assertive">
+    <div class="recovery-card">
+      <h2>O painel está demorando para iniciar</h2>
+      <p>Não foi possível concluir a inicialização automática. Você pode tentar abrir o modo de pré-visualização, que usa dados demonstrativos e não executa ações reais.</p>
+      <button id="recovery-preview" type="button">Abrir modo de pré-visualização</button>
+      <small>Se o problema continuar, confira se todos os arquivos da pasta public foram publicados.</small>
+    </div>
+  </section>
 
+  <noscript><p style="padding:2rem;color:#fff;background:#0a0418">Ative o JavaScript para usar o EB Manager 2.0.</p></noscript>
+
+  <script>
+    // Se o app.js não conseguir concluir o boot, oferece uma recuperação visível.
+    (function () {
+      var finished = false;
+      window.__EB_BOOT_FINISHED__ = function () { finished = true; };
+      window.addEventListener('error', function (event) {
+        if (event && event.target && event.target.tagName === 'SCRIPT') {
+          document.getElementById('boot-recovery').classList.add('show');
+        }
+      }, true);
+      window.addEventListener('unhandledrejection', function () {
+        // Erros isolados de rede não devem bloquear a tela; o watchdog abaixo cuida do boot.
+      });
+      window.setTimeout(function () {
+        if (!finished) document.getElementById('boot-recovery').classList.add('show');
+      }, 9000);
+      document.addEventListener('DOMContentLoaded', function () {
+        var button = document.getElementById('recovery-preview');
+        button.addEventListener('click', function () {
+          try { sessionStorage.setItem('eb.preview', '1'); } catch (_) {}
+          // Reinicia a página para que o boot normal detecte o modo de pré-visualização.
+          window.location.reload();
+        });
+      });
+    })();
+  </script>
+
+  <!-- Ordem importante: os módulos abaixo dependem dos anteriores. -->
   <script src="js/config.js"></script>
   <script src="js/utils.js"></script>
   <script src="js/api.js"></script>
